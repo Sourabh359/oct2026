@@ -1,13 +1,28 @@
 import express from "express";
-import course from "./routes/courses.js";
-import products from "./routes/products.js";
-
+// import course from "./routes/courses.js";
+// import products from "./routes/products.js";
+import multer from "multer";
+import path from "node:path";
+import cookieParser from "cookie-parser";
+import { access } from "node:fs";
 // const router=express.Router();
 
 const app=express();
 
 const port=3000;
 
+const storage = multer.diskStorage({
+    destination: function (req,file,cb){
+        cb(null,"src/public/upload")
+    },
+    filename: function (req,file,cb){
+        cb(null,Date.now() + path.extname(file.originalname));
+    }
+    
+})
+
+const upload = multer({storage:storage})
+const data=["sun","mon","tues","wed","thurs","fri","sat"];
 // function isAuthenticated(req,res){
 // res.send("you are welcome");
 // }
@@ -24,9 +39,10 @@ const port=3000;
 // });
 
 app.use(express.static("src/public"));
+app.use(cookieParser());
 
-app.use(course)
-app.use("/products",products);
+// app.use(course)
+// app.use("/products",products);
 
 // function isAuthenticated(req,res,next){
 // if(new Date().getHours() >= 17){
@@ -44,11 +60,35 @@ app.use("/products",products);
 // });
 
 app.get("/",(req,res)=>{
-    res.send("This Is My Home Page")
+    res.send("Home Page");
+});
+
+app.get("/api",(req,res)=>{
+    res.header('Access-Control-Allow-Origin','*');
+    return res.status(200).send(data);
+})
+
+app.get("/setcookie",(req,res)=>{
+    res.cookie("name","sourabh",{maxAge:86400,httpOnly:true});
+    return res.send("cookie has been set");
+});
+
+app.get("/getcookie",(req,res)=>{
+    const name = req.cookies.name;
+    if(name){
+        return res.send(name);
+    }
+    else{
+        return res.send("cookie not found");
+    }
 });
 
 app.get("/about",(req,res)=>{
     res.send("This Is My About Page")
+});
+
+app.post("/upload",upload.array("resume",2),(req,res)=>{
+res.status(200).send("Files Uploaded")
 });
 
 // app.get("/contact",(req,res)=>{
